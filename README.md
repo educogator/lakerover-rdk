@@ -2,14 +2,14 @@
 
 > *Dari Tasik ke Data. Dari Data ke Tindakan.* — From Lake to Data. From Data to Action.
 
-LakeRover is an autonomous water-sampling rover that helps schools and communities monitor lake health. It runs on the **D-Robotics RDK X5** with the **RDK Stereo Camera**, using BPU-accelerated AI to detect floating debris and obstacles while estimating depth in real time. A ROS 2 stack links perception and mission logic to an ArduPilot autopilot for navigation and failsafe. Water samples are analysed by a university laboratory, and live telemetry streams over 4G and LoRa to an iPad app.
+LakeRover is an autonomous water-sampling rover that helps schools and communities monitor lake health. It runs on the **D-Robotics RDK X5** with the **RDK Stereo Camera**, using BPU-accelerated AI to detect floating debris and obstacles while estimating depth in real time. A ROS 2 stack links perception and mission logic to a real-time controller (Raspberry Pi Pico 2 on a Cytron Robo Pico) that drives the thrusters and the sampling pump and owns every failsafe. Water samples are analysed by a university laboratory partner; long-range telemetry and a companion tablet app are planned for later stages.
 
 This repository is my entry for the **Robotics Dream Keeper Challenge — 2026 Winter**.
 
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | Stage 1 — Ignite | ✅ Completed | [Stage 1 evidence](#stage-1--ignite) |
-| Stage 2 — Build | ⚪ Not started | — |
+| Stage 2 — Build | ✅ Submitted 26 Nov 2026 | [Proposal](docs/stage2/PROPOSAL.md) · [Architecture](docs/stage2/ARCHITECTURE.md) · [Engineering plan](docs/stage2/ENGINEERING_PLAN.md) · [3D design](docs/stage2/DESIGN_3D.md) · [App API](docs/APP_API.md) · [Roadmap](ROADMAP.md) |
 | Stage 3 — Launch | ⚪ Not started | — |
 
 ---
@@ -174,12 +174,15 @@ ros2 launch dnn_node_example dnn_node_example_feedback.launch.py \
 ```
 lakerover-rdk/
 ├── README.md
+├── ROADMAP.md
 ├── docs/
-│   └── stage1/          # Stage 1 screenshots and logs
-├── src/                 # ROS 2 packages (Stage 2–3)
+│   ├── stage1/          # Stage 1 screenshots and logs
+│   └── stage2/          # Proposal, architecture, engineering plan, 3D design and renders
+├── src/                 # ROS 2 packages (Stage 3)
 ├── launch/
 ├── config/
 ├── models/
+├── firmware/pico2/      # real-time controller firmware (Stage 3)
 └── tests/
 ```
 
