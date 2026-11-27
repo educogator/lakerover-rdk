@@ -252,6 +252,13 @@ The operator tablet app connects to `app_gateway` over the local Wi-Fi using the
 - **Pool phase:** `position_mode` is `pool`, so the app does not use a lake map or a geofence, and the rover does not enforce one.
 - **Stop semantics:** the app's red stop button sends `stop` (soft stop, latched until cleared at the boat or with the RC transmitter); ending a mission is a separate `abort_mission`.
 
+### Companion apps
+
+Two tablet apps use the gateway. Both are clients of the same [App API](../APP_API.md), and neither is a safety device.
+
+- **Operator app (dream product):** the interface of the final product. It is planned for the final project and is described here only through the API above.
+- **Prototype health-check app:** a read-only client for bench and pool tests. It shows battery (voltage, current, estimated charge), link status (Pico 2, RC, GPS, Wi-Fi), thruster output, pump flow, pH validity, RDK X5 temperature and load, and the active fault codes. It sends no commands. A value the boat cannot measure is shown as "no data" ([App API](../APP_API.md), design rule 5). See [3D design, section 4](DESIGN_3D.md#4-companion-tablet-apps).
+
 ---
 
 ## 5. Power distribution

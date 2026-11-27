@@ -38,6 +38,7 @@ Status: ✅ done · 🔄 in progress · ⬜ planned
 **M3: Boat floats (by 3 Dec)**
 
 - ⬜ Hull, enclosure, power wiring, e-stop
+- ⬜ Prototype health-check tablet app (battery, links, faults, pump flow), used to check each wiring step
 - ⬜ Update the prototype model to as-built and compare it with photos of the real wiring
 - ⬜ Splash test of the empty enclosure, then dry-dock test
 - ⬜ First pool run on RC only
@@ -63,4 +64,5 @@ Status: ✅ done · 🔄 in progress · ⬜ planned
 - Lake trials in Perak reservoirs with a university laboratory partner
 - More water-quality probes, 4G and LoRa telemetry
 - GPS map view in the tablet app
+- Companion tablet app for the final product (dream product), presented with the final project
 - Student workshops using the open-source code

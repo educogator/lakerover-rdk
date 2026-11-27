@@ -51,15 +51,35 @@ Two schematics were prepared alongside the prototype model, as the reference for
 
 The text version of the power chain and the pin plan is in the [architecture](ARCHITECTURE.md) and the [UART protocol](../PROTOCOL.md). Items still to be confirmed on the hardware: the tube reel motor stall current, the charge controller's lithium setting and the USB-to-serial adapter.
 
-## 4. How the designs are used
+## 4. Companion tablet apps
+
+Two tablet apps belong to the project. They are separate, and the boat does not need either of them to stay safe: every failsafe stays on the Pico 2 (see the [architecture](ARCHITECTURE.md)).
+
+| App | Purpose | Status on 27 Nov |
+| --- | --- | --- |
+| Companion app (dream product) | The operator interface of the final product. It will be presented with the final project. | Planned. Not shown in this repository. |
+| Prototype health-check app | A simple app for bench and pool tests. It shows whether the prototype and each of its systems are healthy. | Planned for Stage 3. |
+
+**Prototype health-check app.** It reads the same telemetry as the operator interface through the [App API](../APP_API.md), so it needs no extra code on the boat. It shows:
+
+- Battery voltage, current and estimated charge, and the solar input when it is measured.
+- Whether the Pico 2 link, the RC link, GPS and Wi-Fi are up.
+- Thruster output, pump flow and pH validity.
+- RDK X5 temperature, CPU and BPU load, and the frame rate of the depth and detection models.
+- Every active fault code, such as `BATT_LOW` or `PUMP_NO_FLOW`.
+
+A value the boat cannot measure is shown as "no data", never as OK ([App API](../APP_API.md), design rule 5). The app is read-only: it does not drive the boat or clear faults. Its purpose is to check each wiring step and each component during the Stage 3 build before the next step is taken.
+
+## 5. How the designs are used
 
 - Check that every part fits inside the enclosure and the hull before building.
 - Plan cable routing, fuse placement and the position of heavy parts (the battery and the solar panel) before assembly.
 - Compare the prototype with the dream product, so each Stage 3 build decision can be traced to the final design.
 
-## 5. Versions
+## 6. Versions
 
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 2026-11-25 | Both 3D designs complete; first publication of the renders |
 | 1.1 | 2026-11-26 | Final prototype views with the sampling system, power and signal schematics, note on AI-generated models |
+| 1.2 | 2026-11-27 | Added the companion tablet apps (dream product app and prototype health-check app) |
