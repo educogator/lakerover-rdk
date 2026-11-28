@@ -14,6 +14,14 @@ This repository is my entry for the **Robotics Dream Keeper Challenge — 2026 W
 
 ---
 
+## Prototype design (concept model)
+
+![LakeRover prototype, exploded view](docs/stage2/design/prototype-07-exploded-labelled.png)
+
+Concept model of the prototype with numbered parts; the [3D design](docs/stage2/DESIGN_3D.md) page has the legend. It is not the as-built boat.
+
+---
+
 ## Hardware
 
 | Item | Notes |

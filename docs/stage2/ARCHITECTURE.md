@@ -24,6 +24,7 @@ flowchart LR
         ESTOP["E-stop switch (NC)"]
         GPS["GPS module<br/>NMEA"]
         PH["pH probe + amplifier<br/>analog"]
+        CLIM["Climate sensors<br/>3× DS18B20 + SHT31"]
     end
 
     subgraph X5[RDK X5 — ROS 2 Humble]
@@ -46,12 +47,14 @@ flowchart LR
         MODES["mode state machine<br/>HOLD / MANUAL / AUTO / FAILSAFE"]
         MIX["mixer + slew limit"]
         PUMPC["pump controller"]
+        CLIMC["climate controller<br/>fan + thermal limit"]
     end
 
     subgraph ACT[Actuators]
         ESC["2× bidirectional ESC<br/>→ thrusters"]
         PUMP["12V sampling pump"]
-        BUZ["buzzer + RGB LED"]
+        BUZ["buzzer + status tower light<br/>(green / yellow / red)"]
+        FAN["enclosure fan 5V"]
     end
 
     CAM --> MIPI --> STEREO --> OBS
@@ -62,10 +65,13 @@ flowchart LR
     OBS --> MISSION
     HEALTH --> MISSION
     MISSION -->|"thrust + pump commands"| BRIDGE
-    BRIDGE <-->|"UART 115200<br/>$DRV / $STA / $SMP"| PROTO
+    BRIDGE <-->|"UART 115200<br/>$DRV / $STA / $SMP / $CLM"| PROTO
     RC --> MODES
     ESTOP --> MODES
     PH --> WQ["pH read<br/>ADC + filter"] --> PROTO
+    CLIM --> CLIMC --> FAN
+    CLIMC -->|"thermal limit"| MODES
+    CLIMC -->|"$CLM"| PROTO
     GPS --> GPSN --> LOG
     GPSN --> GW
     BATT --> MODES
@@ -106,13 +112,51 @@ At pool speed (about 0.5 m/s), 250 ms equals roughly 0.13 m of travel, which lea
 | `obstacle_monitor` | RDK X5 (CPU) | Depth image | Obstacle zones: left / centre / right minimum distance, zone state | Stale depth, all-invalid depth | Publishes `UNKNOWN` → mission treats it as `STOP` |
 | `mission_manager` | RDK X5 (CPU) | Obstacle zones, detections, controller status, sample status, health | Thrust command, pump command, mission state | Logic bug, node crash | Pico watchdog: no command for 500 ms → neutral |
 | `pico_bridge` | RDK X5 (CPU) | Thrust and pump commands | UART `$DRV`, `$PUMP`, `$ARM`, `$STOP`; ROS topics from `$STA`, `$SMP`, `$EVT` | Serial port lost, checksum errors | Reconnects; publishes link state; Pico stops on its own |
-| `health_monitor` | RDK X5 (CPU) | SoC temperature, CPU/BPU load, node heartbeats, battery from `$STA` | Health status (OK / WARN / CRITICAL) | — | WARN → slow down; CRITICAL → return to HOLD and finish logging |
+| `health_monitor` | RDK X5 (CPU) | SoC temperature, CPU/BPU load, node heartbeats, battery from `$STA`, box, hot-spot and battery temperature and humidity from `$CLM` | Health status (OK / WARN / CRITICAL) | `$CLM` missing for 3 s | WARN → slow down; CRITICAL → return to HOLD and finish logging; missing climate data → WARN, never OK |
 | `target_fusion` | RDK X5 (CPU) | YOLO detections, depth image | Targets with label, range and bearing | Detection and depth frames too far apart in time; no valid depth inside the box | Target published without range and flagged; mission does not approach a target with unknown range |
 | `app_gateway` | RDK X5 (CPU) | Mission state, controller and sample status, health, targets; commands from the app | WebSocket JSON telemetry and events ([App API](../APP_API.md)); mission-level requests to `mission_manager` | Wi-Fi drops, app closes, malformed command | No effect on control: the boat never depends on the app; bad commands are rejected with an error |
 | `gps_node` | RDK X5 (CPU) | NMEA sentences from the GPS module (USB serial) | Position fix and UTC time | No fix (indoors, start-up), poor geometry | Sample records are still written and marked "no fix"; navigation never depends on GPS in the pool phase |
 | Water quality (pH) | Pico 2 ADC → `pico_bridge` | pH amplifier voltage | Raw millivolts at 1 Hz; calibrated pH on the RDK X5 | Uncalibrated or dry probe; electrical noise from the thrusters in the water | Raw value always logged; pH is taken as the median while the thrusters are neutral during sampling and flagged invalid outside the calibrated range |
 | `data_logger` | RDK X5 (CPU, microSD) | All key topics | rosbag2 files + `samples.csv` (station, UTC time, latitude, longitude, fix quality, volume, flow, pH, mode) | Disk full | Log rotation, free-space check before a mission |
-| Pico firmware | Pico 2 (RP2350) | UART commands, RC PWM channels, flow pulses, e-stop, battery voltage and current (ADC) | ESC PWM, pump MOSFET, buzzer/LED, telemetry | Main loop stall, RC lost, RDK X5 link lost, e-stop open | Hardware watchdog reset into HOLD; neutral within 300 ms (RC) / 500 ms (RDK X5) |
+| Pico firmware | Pico 2 (RP2350) | UART commands, RC PWM channels, flow pulses, e-stop, battery voltage and current (ADC) | ESC PWM, pump MOSFET, buzzer, tower-light MOSFETs, telemetry | Main loop stall, RC lost, RDK X5 link lost, e-stop open | Hardware watchdog reset into HOLD; neutral within 300 ms (RC) / 500 ms (RDK X5) |
+| Climate control | Pico 2 (1-Wire, I2C, one MOSFET output) | Three DS18B20 probes (box air, hot spot, battery case), one SHT31 (humidity), fan state | Fan output, thermal thrust limit, `$CLM` at 1 Hz, fault bits `BOX_TEMP_HIGH` and `BATT_TEMP_HIGH` | Probe unplugged or +85 °C power-on value, humidity sensor wet, fan stalled | Unreadable probe → `NA` and fan forced to 100 %; a temperature fault caps thrust at 30 % and refuses pump and `ARM`; everything works with the RDK X5 off |
+
+### Thermal and climate management
+
+The electronics box is sealed (IP67), so the heat of the RDK X5, the 5V buck converter and the ESCs can only leave through the box walls. Three things follow: measure inside the box, move the air so the heat reaches the walls, and act when it gets too hot. The Pico 2 does all three, so the protection still works if the RDK X5 overheats or hangs. The RDK X5 reads its own chip temperature; the app only displays.
+
+**What is measured**
+
+| Reading | Sensor and place | Interface | Why it matters |
+| --- | --- | --- | --- |
+| `box_air` | DS18B20 probe, mid-height in the box, away from heat sources and out of the direct fan stream | 1-Wire, GP16 (4.7 kΩ pull-up to 3.3V) | The air the RDK X5 breathes |
+| `hot_spot` | DS18B20 probe taped to the 5V buck converter | Same 1-Wire bus | The hottest power part next to the RDK X5 |
+| `battery` | DS18B20 probe on the battery case, in the battery bay | Same 1-Wire bus | LiFePO4 should not be charged above about 45 °C or discharged above about 60 °C (typical values, to confirm on the battery datasheet) |
+| `humidity` | SHT31 module at the far end of the box, on a short cable | I2C1, GP2 (SDA) and GP3 (SCL) | Condensation or a slow leak. It also gives a second air temperature to cross-check `box_air` |
+| `soc_temp_c` | RDK X5 chip sensors (`/sys/class/hwmon/hwmon0`: DDR, BPU, CPU) read by `health_monitor` | — | Throttling starts at 95 °C and shutdown at 105 °C by default |
+
+The three DS18B20 probes share one wire and each has a unique 64-bit ID. The roles are fixed once in `config.py` with labelled probes. The pins above are proposed and are confirmed against the Robo Pico Grove ports before wiring.
+
+**What the Pico 2 does, once per second** (thresholds are template values, tuned after the 30-minute thermal test)
+
+| Reading | Fan | Warning (shown in the app) | Fault bit |
+| --- | --- | --- | --- |
+| Box air | 50 % from 40 °C, 100 % from 50 °C; back down 4 °C lower | From 55 °C | `BOX_TEMP_HIGH` from 65 °C |
+| Hot spot | 50 % from 55 °C, 100 % from 65 °C | From 70 °C | `BOX_TEMP_HIGH` from 85 °C |
+| Battery case | — | From 45 °C | `BATT_TEMP_HIGH` from 55 °C |
+| Humidity | — | From 80 % RH | none |
+| RDK X5 chip (`health_monitor`) | — | WARN from 80 °C | `TEMP_HIGH` from 90 °C, below the 95 °C throttle point |
+
+- **Fan:** three steps (off, 50 %, 100 %) with hysteresis and a minimum run time of 30 s. A probe that cannot be read forces the fan to 100 %, because the Pico 2 would otherwise be flying blind. The fan is a 5V 40 mm fan on the 5.3V rail, switched by a MOSFET module; the PWM frequency is tried on the bench and the fan falls back to on/off if it whines or stalls.
+- **Fault response:** `BOX_TEMP_HIGH` or `BATT_TEMP_HIGH` caps thrust at 30 %, refuses new pump runs and `ARM,1`, and clears 5 °C below its limit after 30 s. The RDK X5 pauses the mission and the operator brings the boat back by RC. The boat is never stopped dead in the water by a temperature reading alone.
+- **Unreadable data:** a DS18B20 reports +85.0 °C after a power-on reset, and a bad CRC means a wiring fault. Both become `NA`, never a reading. `NA` shows as "no data" in the app.
+- **Limit of the prototype:** the Pico 2 cannot switch off the solar charge controller. If `BATT_TEMP_HIGH` appears while the panels charge in full sun, the operator shades the battery or disconnects the panels. A relay on the panel line is a possible later change.
+
+**Why a fan alone is not enough (estimate).** The 250×200×100 mm box has about 0.19 m² of wall. With natural convection and radiation of roughly 8–12 W/m²K, each degree of air temperature above the outside air removes about 1.5–2.3 W. Inside heat of 15–30 W (RDK X5 10–25 W, buck converter losses, ESCs) then holds the box air about 7–20 °C above the outside air, even in shade. On a 35 °C day that is 42–55 °C before any direct sunlight. The official RDK X5 thermal guide reports a chip junction of 88.5 °C at 38 °C ambient with a passive heatsink, against a 95 °C default throttle point, and recommends active cooling above 40 °C ambient or in a sealed enclosure. So the design adds an aluminium heat spreader between the RDK X5 heatsink and a box wall, a fan that moves air across the heatsink toward that wall, a sun shade over the box, and sensors that show what actually happens. The estimate is replaced by measurements in the 30-minute thermal test (box air, hot spot, battery and chip temperature logged with the fan on).
+
+A breather vent and a desiccant pack keep the box from pulling moist air in through the cable glands as it heats and cools. They are cheap insurance, not a substitute for the splash test.
+
+References: D-Robotics, *RDK X5 Module Thermal Design Guide*, Rev. 1.0 (Feb 2026), sections 2.2 and 4.1 and appendices A and B; RDK documentation, *Thermal System* (trip points and sensor paths for the X5).
 
 ### Safety layers (from strongest to weakest)
 
@@ -194,10 +238,11 @@ flowchart TB
 | `/lakerover/cmd_thrust` | `lakerover_msgs/Thrust` (left, right in -1000…1000) | mission_manager → pico_bridge | 20 Hz |
 | `/lakerover/controller_status` | `lakerover_msgs/ControllerStatus` (mode, armed, fault flags, PWM, battery mV, RC link %) | pico_bridge → mission, health, logger | 10 Hz |
 | `/lakerover/sample_status` | `lakerover_msgs/SampleStatus` (pump state, ml, L/min) | pico_bridge → mission, logger | 5 Hz |
-| `/lakerover/health` | `lakerover_msgs/Health` (SoC °C, CPU %, level) | health_monitor → mission | 1 Hz |
+| `/lakerover/health` | `lakerover_msgs/Health` (SoC °C, CPU %, level; level also reflects `/lakerover/climate`) | health_monitor → mission | 1 Hz |
 | `/lakerover/mission_state` | `lakerover_msgs/MissionState` (state, station, reason) | mission_manager → logger | 1 Hz + on change |
 | `/lakerover/fix` | `sensor_msgs/NavSatFix` | gps_node → logger, app_gateway | 1 Hz |
 | `/lakerover/water_quality` | `lakerover_msgs/WaterQuality` (pH, raw mV, valid) | pico_bridge → mission, logger, app_gateway | 1 Hz |
+| `/lakerover/climate` | `lakerover_msgs/Climate` (box, hot-spot and battery temperature, humidity, fan %, sensor flags; unreadable values are NaN) | pico_bridge → health_monitor, logger, app_gateway | 1 Hz |
 
 ¹ Names from the official demos; final names will be confirmed with `ros2 topic list` on the board.
 
@@ -257,7 +302,7 @@ The operator tablet app connects to `app_gateway` over the local Wi-Fi using the
 Two tablet apps use the gateway. Both are clients of the same [App API](../APP_API.md), and neither is a safety device.
 
 - **Operator app (dream product):** the interface of the final product. It is planned for the final project and is described here only through the API above.
-- **Prototype health-check app:** a read-only client for bench and pool tests. It shows battery (voltage, current, estimated charge), link status (Pico 2, RC, GPS, Wi-Fi), thruster output, pump flow, pH validity, RDK X5 temperature and load, and the active fault codes. It sends no commands. A value the boat cannot measure is shown as "no data" ([App API](../APP_API.md), design rule 5). See [3D design, section 4](DESIGN_3D.md#4-companion-tablet-apps).
+- **Prototype health-check app:** a read-only client for bench and pool tests. It shows battery (voltage, current, estimated charge), link status (Pico 2, RC, GPS, Wi-Fi), thruster output, pump flow, pH validity, RDK X5 temperature and load, box, hot-spot and battery temperature, humidity and fan state, and the active fault codes. It sends no commands. A value the boat cannot measure is shown as "no data" ([App API](../APP_API.md), design rule 5). See [3D design, section 4](DESIGN_3D.md#4-companion-tablet-apps).
 
 ---
 
@@ -271,15 +316,32 @@ flowchart LR
     FB -->|"10A"| ESCR["ESC right"] --> TR["Thruster right (CCW)"]
     FB -->|"3A"| MOS["MOSFET switch<br/>+ flyback diode"] --> PUMP["12V sampling pump"]
     FB -->|"5A"| BUCK["Buck 5V / 5A"] --> X5P["RDK X5"]
-    PM -->|"5.3V"| PICOP["Robo Pico VIN,<br/>RC receiver, flow sensor"]
+    FB -->|"1A"| TWR["MOSFET, 3 channels"] --> TOWER["Status tower light<br/>(planned)"]
+    PM -->|"5.3V"| PICOP["Robo Pico VIN,<br/>RC receiver, flow sensor,<br/>enclosure fan"]
     PM -.->|"voltage + current (analog)"| PICOP
 ```
 
 - **One fuse per circuit:** a jammed thruster blows its own 10A fuse; the RDK X5 stays up and logs the event.
 - **Separate 5V supplies:** the RDK X5 has its own 5V/5A buck converter, and the controller runs from the power module's 5.3V output, so thruster current spikes cannot brown out either one.
+- **Enclosure fan:** a 5V 40 mm fan (about 0.2A) runs from the 5.3V rail through its own MOSFET module on the Pico 2, so it stays under Pico control and a stalled fan cannot pull the controller supply down far.
 - **Measured loads:** the thruster supplier states at most 6A per thruster at 12V; firmware caps output at 60% for pool tests. Expected peak for the whole boat is about 15A, under the 20A main fuse.
 - **Solar is a proof of concept, not the main supply:** the prototype uses solar panels of 10W each (about 17.5V at maximum power, 21V open-circuit, 0.68A short-circuit), wired in parallel; lightweight panels of the same power and size will replace the heavy glass-framed ones only to demonstrate that solar power can flow into the battery through the charge controller. A production rover would need higher-power panels. The charge controller connects to the battery ahead of the disconnect switch, so the panel can top up the battery while the rover holds station or is switched off. The prototype panels' real contribution will be measured and reported as a demonstration, not as a runtime claim.
 - All grounds (battery, ESCs, Robo Pico, RDK X5) meet at one common point.
+
+### Status tower light (planned)
+
+A red / yellow / green tower light on the boat shows the state from across the pond. Blinking shows what the obstacle logic sees; a steady light shows a fault. The Pico 2 drives it through logic-level MOSFETs, and the RDK X5 only sends the obstacle zone (`LED` message, [protocol 1.2](../PROTOCOL.md)), so the light still works when the RDK X5 is off.
+
+| Light | Meaning | Source |
+| --- | --- | --- |
+| Green, blinking | Moving smoothly, path clear | Zone `CLEAR` |
+| Yellow, blinking | Obstacle detected, the boat is steering around it | Zone `SLOW` |
+| Red, fast blink | About to hit an obstacle, thrust stopped | Zone `STOP` |
+| Yellow, steady | Warning: low battery, high temperature, weak link, no valid camera data, or no `LED` message for 500 ms | Pico |
+| Red, steady | Failure: e-stop, failsafe or a hung Pico | Pico |
+| Off | No power | — |
+
+Planned failsafe: the red channel is held on by a pull-up and the green and yellow channels are held off by pull-downs, so steady red shows if the Pico hangs. This is verified on the bench before it is relied on. The tower light's flash/steady switch is set to steady, and its buzzer wire is left unconnected. The pins are chosen after checking the Robo Pico, and the light is sealed against spray (silicone, cable gland, drip loop). It is an indicator only; the Pico 2 failsafes do not depend on it.
 
 ## 6. Interfaces
 
@@ -291,7 +353,10 @@ flowchart LR
 | Pico 2 → pump | GP14 → logic-level MOSFET module | On/off | Flyback diode across the pump |
 | Power module → Pico 2 | GP26 / GP27 (ADC) | Analog battery voltage and current | Calibrated against a multimeter; current spike = possible jammed propeller |
 | E-stop → Pico 2 | GP7, normally closed to GND | Digital, pull-up | Open circuit = stop |
-| Pico 2 → tube reel motor | Robo Pico motor terminal M1 (GP8/GP9), powered from the 5.3V rail | PWM, direction by polarity | 6V DC gear motor, 20 RPM, 5 kg·cm; lowers and raises the 1 m sampling tube. Driver limit 1A continuous, so the stall current is measured first. Control messages are added in protocol v1.1 |
+| Pico 2 → tube reel motor | Robo Pico motor terminal M1 (GP8/GP9), powered from the 5.3V rail | PWM, direction by polarity | 6V DC gear motor, 20 RPM, 5 kg·cm; lowers and raises the 1 m sampling tube. Driver limit 1A continuous, so the stall current is measured first. Control messages are added in a later protocol version (1.3) |
+| Climate probes → Pico 2 | GP16: three DS18B20 on one 1-Wire bus, 3.3V, 4.7 kΩ pull-up | 1-Wire | Roles set by probe ID in `config.py`; unreadable probe reports `NA` |
+| Humidity sensor → Pico 2 | I2C1: GP2 (SDA), GP3 (SCL), SHT31 at address 0x44, 3.3V | I2C | At the far end of the box, away from the buck converter |
+| Pico 2 → enclosure fan | GP17 → logic-level MOSFET module on the 5.3V rail | PWM or on/off | Pins confirmed against the Robo Pico Grove ports before wiring |
 | Flow sensor → Pico 2 | GP6 via voltage divider (5V → 3.3V) | Pulse count | ~450 pulses/L, calibrated |
 | Stereo camera → RDK X5 | Both MIPI CSI ports | — | One stereo camera uses both ports |
 | GPS module → RDK X5 | 3.3V TTL serial (u-blox NEO-6M module) through a USB-to-serial adapter into the RDK X5 USB port (the header UART is used by the Pico link) | NMEA 0183, 9600 baud default | Used to geotag and timestamp samples; antenna on top of the enclosure with a clear sky view |

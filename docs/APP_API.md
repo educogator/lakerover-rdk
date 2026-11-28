@@ -1,4 +1,4 @@
-# LakeRover App API (v1.1)
+# LakeRover App API (v1.2)
 
 The contract between the RDK X5 gateway node (`app_gateway`, package `lakerover_gateway`) and operator clients: the tablet app, a web dashboard or test tools. Both sides are built against this file. If the code and this file disagree, this file wins until it is changed here first.
 
@@ -37,7 +37,7 @@ Every message has `type` and `ts`.
 ```json
 {
   "type": "hello", "ts": 1796457600.12,
-  "api": "1.1",
+  "api": "1.2",
   "rover": "lakerover-01",
   "position_mode": "pool",
   "sample_target_ml": 500,
@@ -45,6 +45,8 @@ Every message has `type` and `ts`.
     "hose_depth": false,
     "cartridges": false,
     "water_sensors": ["ph"],
+    "climate_sensors": ["box_air", "hot_spot", "battery", "humidity"],
+    "cooling_fan": true,
     "geofence_on_rover": false,
     "commands": ["start_mission", "pause_mission", "resume_mission", "abort_mission", "take_sample", "cancel_sample", "stop", "get_samples", "ping"]
   },
@@ -62,7 +64,9 @@ Every message has `type` and `ts`.
 - `capabilities` tells a client what this rover can do, so it can hide or disable what has no hardware behind it instead of faking it:
   - `hose_depth`: the rover can sample at more than one depth. `false` means a single surface draw per station.
   - `cartridges`: the rover tracks sample cartridges. `false` in the prototype.
-  - `water_sensors`: sensors that report values (`ph` in the prototype). Temperature, dissolved oxygen, turbidity and similar are absent, and clients show them as "no sensor".
+  - `water_sensors`: sensors that report values (`ph` in the prototype). Water temperature, dissolved oxygen, turbidity and similar are absent, and clients show them as "no sensor".
+  - `climate_sensors`: sensors inside the boat that report in `telemetry.climate`: `box_air` (air in the electronics box), `hot_spot` (the 5V buck converter), `battery` (battery case) and `humidity` (inside the electronics box). A client hides what is not listed.
+  - `cooling_fan`: the boat has an enclosure fan and reports its output in `climate.fan_pct`.
   - `geofence_on_rover`: `false` means any fence exists only in the client and does not limit the rover.
   - `commands`: the commands this gateway accepts. Anything not listed is not available.
 
@@ -80,6 +84,7 @@ Every message has `type` and `ts`.
   "sample": {"state": "IDLE", "ml": 0, "target_ml": 500, "flow_lpm": 0.0},
   "links": {"type": "wifi", "pico_ok": true, "rc_ok": true},
   "health": {"level": "OK", "soc_temp_c": 61.5, "cpu_pct": 45, "bpu_pct": 98},
+  "climate": {"box_c": 42.5, "hot_c": 56.2, "batt_c": 34.2, "humidity_pct": 61.2, "fan_pct": 50},
   "ai": {"depth_fps": 15.8, "detect_fps": 11.2},
   "gps": {"fix": true, "sats": 9, "hdop": 1.1},
   "pose": {"lat": 4.5, "lon": 101.0, "heading_deg": null, "speed_mps": 0.4},
@@ -99,11 +104,15 @@ Every message has `type` and `ts`.
 | `obstacle.*_m` | Nearest obstacle distance in each sector, `null` when none or unknown |
 | `sample.state` | `IDLE`, `FILLING`, `DONE`, `ERROR` |
 | `health.level` | `OK`, `WARN`, `CRITICAL` |
+| `health.soc_temp_c` | Temperature of the RDK X5 chip (the largest of the CPU, BPU and DDR sensors). The board throttles at 95 °C and shuts down at 105 °C by default |
+| `climate` | `null` until the Pico 2 has sent a climate message. `box_c`, `hot_c`, `batt_c` are temperatures in °C and `humidity_pct` is relative humidity, each `null` when its sensor cannot be read. `fan_pct` is the fan output the Pico 2 commands (0, 50 or 100). Temperature limits and the fan logic live on the Pico 2; clients only display |
 | `gps` | `fix` true when the position is usable; `sats` and `hdop` may be `null` |
 | `pose` | `null` until the GPS has a fix; otherwise latitude and longitude in decimal degrees (WGS 84). `heading_deg` (compass, degrees) and `speed_mps` (ground speed, m/s) are `null` when unknown |
 | `links.type` | Link between the rover and the client: `wifi` in the prototype |
 | `water.ph` | Calibrated pH; `valid` is false when the probe is uncalibrated, out of range or the thrusters are disturbing the reading. `ph_mv` is the raw amplifier voltage |
-| `faults` | List of active fault codes: `RC_LOST`, `X5_LINK_LOST`, `ESTOP`, `SOFT_STOP`, `BATT_LOW`, `BATT_CRITICAL`, `OVERCURRENT`, `PUMP_NO_FLOW`, `PUMP_TIMEOUT`, `TEMP_HIGH`, `PICO_LINK_LOST` |
+| `faults` | List of active fault codes: `RC_LOST`, `X5_LINK_LOST`, `ESTOP`, `SOFT_STOP`, `BATT_LOW`, `BATT_CRITICAL`, `OVERCURRENT`, `PUMP_NO_FLOW`, `PUMP_TIMEOUT`, `TEMP_HIGH`, `PICO_LINK_LOST`, `BOX_TEMP_HIGH`, `BATT_TEMP_HIGH` |
+
+`TEMP_HIGH` is the RDK X5 chip, `BOX_TEMP_HIGH` is the air or the hot spot inside the electronics box, and `BATT_TEMP_HIGH` is the battery case. High humidity never raises a fault; a client may show its own warning from `climate.humidity_pct`.
 
 Any numeric field may be `null` when the value is not available. `power.batt_pct` is an estimate.
 
@@ -127,7 +136,7 @@ Any numeric field may be `null` when the value is not available. `power.batt_pct
 ```
 
 - `level`: `info`, `warn`, `alert`.
-- `code`: `MODE_CHANGED`, `MISSION_STARTED`, `MISSION_PAUSED`, `MISSION_DONE`, `MISSION_ABORTED`, `STATION_REACHED`, `OBSTACLE_STOP`, `SAMPLE_START`, `SAMPLE_DONE`, `SAMPLE_FAULT`, `FAILSAFE_ENTER`, `FAILSAFE_CLEAR`, `BATTERY_LOW`, `TEMP_HIGH`, `PICO_LINK_LOST`, `PICO_LINK_OK`, `GPS_FIX`, `GPS_LOST`.
+- `code`: `MODE_CHANGED`, `MISSION_STARTED`, `MISSION_PAUSED`, `MISSION_DONE`, `MISSION_ABORTED`, `STATION_REACHED`, `OBSTACLE_STOP`, `SAMPLE_START`, `SAMPLE_DONE`, `SAMPLE_FAULT`, `FAILSAFE_ENTER`, `FAILSAFE_CLEAR`, `BATTERY_LOW`, `TEMP_HIGH`, `BOX_TEMP_HIGH`, `BATT_TEMP_HIGH`, `PICO_LINK_LOST`, `PICO_LINK_OK`, `GPS_FIX`, `GPS_LOST`.
 - `text` is English and meant for logs. The app shows its own wording based on `code` and `data`.
 
 ### `sample_record` (after each sample, and in reply to `get_samples`)
@@ -197,6 +206,8 @@ Scenarios: `idle`, `mission` (3 stations with an obstacle stop and three samples
 - In `position_mode: "pool"` there is no lake map: show a pool-mode view and make clear that any fence is inactive. Never switch the fence off silently.
 - When `capabilities.hose_depth` is `false`, run single-layer sampling: one surface sample per station and no deep-layer controls. Do not store one draw as two layers.
 - Hide or disable any value or control the capabilities do not list.
+- Show `climate` values as measured and never as OK when `null`. Colour ranges in a client (for example yellow from 55 °C box air) are for display only and must not be looser than the Pico 2 limits: 65 °C box air or 85 °C hot spot raises `BOX_TEMP_HIGH`, and 55 °C battery case raises `BATT_TEMP_HIGH`.
+- A client may draw the status tower light the boat shows (green, yellow or red; blinking for the obstacle zone, steady for a fault or warning), calculated from `mode`, `faults`, `links` and `obstacle.zone` with the rules in [architecture, status tower light](stage2/ARCHITECTURE.md#status-tower-light-planned). Label it as expected, not measured: the Pico 2 drives the real light, and no telemetry field reports it.
 - API values stay in English; the app maps them to its own display language.
 - Suggested animation triggers: `mode` change, `mission.state` change, `sample.state` (`FILLING` → pump animation), `obstacle.zone` (`STOP` → warning), any `alert` event.
 - Never store the pairing token in a public repository.
@@ -210,3 +221,4 @@ Scenarios: `idle`, `mission` (3 stations with an obstacle stop and three samples
 | --- | --- | --- |
 | 1.0 | 2026-11-15 | First version |
 | 1.1 | 2026-11-19 | Additive: `hello.capabilities`, `mission.run_id`, `pose.speed_mps`, `links.type`, `sample_record.run_id/layer/depth_m`; persistent record ids; design rules 5–8; client notes for pool mode and single-layer sampling |
+| 1.2 | 2026-11-27 | Additive: `telemetry.climate`, `hello.capabilities.climate_sensors` and `cooling_fan`, fault codes and event codes `BOX_TEMP_HIGH` and `BATT_TEMP_HIGH`, note on `health.soc_temp_c` |

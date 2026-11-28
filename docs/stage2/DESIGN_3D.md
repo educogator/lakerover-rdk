@@ -15,7 +15,7 @@ The dream product is the design target. It shows where the prototype is heading,
 
 ## 2. Prototype at full scale
 
-The prototype was modelled at real size so that parts, spacing and cable runs can be checked on screen before anything is cut or assembled. It follows the [engineering plan](ENGINEERING_PLAN.md): a twin-hull frame of PVC pipe floats with sealed end caps, a sealed electronics enclosure, a separate battery bay, two thrusters, a sample box and a solar panel on a frame above.
+The prototype was modelled at real size so that parts, spacing and cable runs can be checked on screen before anything is cut or assembled. It follows the [engineering plan](ENGINEERING_PLAN.md): a twin-hull frame of 160 mm PVC pipe floats (about 0.9 m long) with sealed end caps, a sealed electronics enclosure, a separate battery bay, two thrusters, a reel and pump box with a sample bottle and a solar panel on a frame above.
 
 ![Prototype, overview](design/prototype-01-overview.png)
 
@@ -25,7 +25,7 @@ The enclosure holds the RDK X5 8GB, the Cytron Robo Pico with its Pico 2, and th
 
 ### Sampling system
 
-Water samples are taken through a 1 m tube that a small geared motor and spool lower into the water and raise again. The pump draws the sample through the tube into a bottle in the sample box. The tube has a weighted end so it hangs straight.
+Water samples are taken through a 1 m tube that a small geared motor and spool lower into the water and raise again. The pump draws the sample through the tube into a 1 L bottle mounted outside the electronics box, so a leak cannot reach the electronics and the water can be seen as it fills. The tube has a weighted end so it hangs straight.
 
 ![Prototype, sampling system](design/prototype-03-sampling.png)
 
@@ -33,7 +33,24 @@ Water samples are taken through a 1 m tube that a small geared motor and spool l
 
 The battery (LiFePO4 12.8V 24Ah) sits in its own bay below the enclosure, because the pack is too large to share the electronics enclosure.
 
-![Prototype, exploded view](design/prototype-04-exploded.png)
+![Prototype, exploded view with numbered parts](design/prototype-07-exploded-labelled.png)
+
+1. Solar panel
+2. RDK X5 casing
+3. RDK X5 board with stereo camera and Pico 2
+4. Battery bay (LiFePO4)
+5. Sample intake with the reel motor and pump box
+6. Sample bottle, 1 L, outside the box
+7. pH and water-temperature sensor pipe
+8. Twin PVC floats with sealed end caps
+9. Thrusters (under the stern frame, hidden from this angle)
+10. Passive cooling fins
+
+This is a concept model, not the as-built boat. The status tower light is not yet in the model and is added after the build (see [engineering plan, status indication](ENGINEERING_PLAN.md)).
+
+### Climate sensors and fan (to add to the model)
+
+The prototype model is updated with the climate parts before the build starts. Positions: one DS18B20 probe at mid-height in the electronics box, away from heat sources and out of the fan stream (`box_air`); one taped to the 5V buck converter (`hot_spot`); one on the battery case in the battery bay (`battery`); the SHT31 humidity module at the far end of the box from the RDK X5; the 40 mm fan next to the RDK X5 heatsink blowing toward an aluminium heat spreader on a box wall; a sun shade above the box; and a breather vent in a side wall. See [architecture, thermal and climate management](ARCHITECTURE.md#thermal-and-climate-management).
 
 **About the 3D models.** The board and battery models were generated with an AI 3D tool (Meshy AI) from photographs of the real parts, then placed in Reality Composer. They are close approximations of shape and layout, not engineering-accurate meshes. Real dimensions are measured on the physical parts before anything is cut, drilled or printed.
 
@@ -66,6 +83,7 @@ Two tablet apps belong to the project. They are separate, and the boat does not 
 - Whether the Pico 2 link, the RC link, GPS and Wi-Fi are up.
 - Thruster output, pump flow and pH validity.
 - RDK X5 temperature, CPU and BPU load, and the frame rate of the depth and detection models.
+- Temperature of the box air, the hot spot and the battery case, humidity inside the box, and what the fan is doing.
 - Every active fault code, such as `BATT_LOW` or `PUMP_NO_FLOW`.
 
 A value the boat cannot measure is shown as "no data", never as OK ([App API](../APP_API.md), design rule 5). The app is read-only: it does not drive the boat or clear faults. Its purpose is to check each wiring step and each component during the Stage 3 build before the next step is taken.
@@ -83,3 +101,5 @@ A value the boat cannot measure is shown as "no data", never as OK ([App API](..
 | 1.0 | 2026-11-25 | Both 3D designs complete; first publication of the renders |
 | 1.1 | 2026-11-26 | Final prototype views with the sampling system, power and signal schematics, note on AI-generated models |
 | 1.2 | 2026-11-27 | Added the companion tablet apps (dream product app and prototype health-check app) |
+| 1.3 | 2026-11-27 | Added the climate sensor and fan positions and the climate readings of the health-check app |
+| 1.4 | 2026-11-28 | Labelled exploded view, 160 mm hulls, 1 L sample bottle outside the box, reel and pump box, status tower light planned |
