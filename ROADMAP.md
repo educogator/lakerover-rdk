@@ -19,7 +19,7 @@ Status: ✅ done · 🔄 in progress · ⬜ planned
 - ✅ [Architecture](docs/stage2/ARCHITECTURE.md): data flow, module table, compute allocation, ROS 2 graph
 - ✅ [Engineering plan](docs/stage2/ENGINEERING_PLAN.md): BOM, schedule, top five risks, repository structure
 - ✅ [3D design](docs/stage2/DESIGN_3D.md): dream product and full-scale prototype modelled in Reality Composer on iPad (19–25 Nov), with a power and electronics schematic for building the prototype
-- 🔄 Order parts: thrusters with ESCs, power distribution and pump ordered 14–15 Nov; RC set reused; LiFePO4 battery (24Ah) chosen 25 Nov; 5V/5A buck converter and e-stop button pending
+- 🔄 Order parts: thrusters with ESCs, power distribution and pump ordered 14–15 Nov; RC set reused; LiFePO4 battery (24Ah) chosen 25 Nov; 5V/5A buck converter, e-stop button and the climate parts (temperature probes, humidity sensor, fan MOSFET, breather vent, heat spreader) pending
 
 **M2: First working pieces (by 24 Nov)**
 
@@ -38,8 +38,10 @@ Status: ✅ done · 🔄 in progress · ⬜ planned
 **M3: Boat floats (by 3 Dec)**
 
 - ⬜ Hull, enclosure, power wiring, e-stop
-- ⬜ Prototype health-check tablet app (battery, links, faults, pump flow), used to check each wiring step
+- ⬜ Climate control on the Pico 2: box, hot-spot and battery temperature, humidity, fan with hysteresis, thermal thrust limit; fan test with a hair dryer, props off ([architecture](docs/stage2/ARCHITECTURE.md#thermal-and-climate-management))
+- ⬜ Prototype health-check tablet app (battery, links, faults, pump flow, box and battery temperature), used to check each wiring step
 - ⬜ Update the prototype model to as-built and compare it with photos of the real wiring
+- ⬜ Status tower light (obstacle zone by blinking, faults steady) wired through MOSFETs and tested on the bench, including the red-on-hang failsafe and the `LED` message
 - ⬜ Splash test of the empty enclosure, then dry-dock test
 - ⬜ First pool run on RC only
 
@@ -53,7 +55,7 @@ Status: ✅ done · 🔄 in progress · ⬜ planned
 
 **M5: Final demo (by 15 Dec)**
 
-- ⬜ 3-station mission runs (3 runs), 30-minute thermal test
+- ⬜ 3-station mission runs (3 runs), 30-minute thermal test (box air, hot spot, battery and chip temperature logged with the fan on)
 - ⬜ Tablet operator interface live at the pool
 - ⬜ Final benchmark table and demo video
 - ⬜ Final documentation and showcase PR
