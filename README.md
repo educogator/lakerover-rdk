@@ -9,8 +9,8 @@ This repository is my entry for the **Robotics Dream Keeper Challenge — 2026 W
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | Stage 1 — Ignite | ✅ Completed | [Stage 1 evidence](#stage-1--ignite) |
-| Stage 2 — Build | ✅ Submitted 26 Nov 2026 | [Proposal](docs/stage2/PROPOSAL.md) · [Architecture](docs/stage2/ARCHITECTURE.md) · [Engineering plan](docs/stage2/ENGINEERING_PLAN.md) · [3D design](docs/stage2/DESIGN_3D.md) · [App API](docs/APP_API.md) · [Roadmap](ROADMAP.md) |
-| Stage 3 — Launch | ⚪ Not started | — |
+| Stage 2 — Build | ✅ Submitted 26 Nov 2026 ([PR #21](https://github.com/D-Robotics/Robotics-Dream-Keeper-Challenge-Winter/pull/21)) | [Proposal](docs/stage2/PROPOSAL.md) · [Architecture](docs/stage2/ARCHITECTURE.md) · [Engineering plan](docs/stage2/ENGINEERING_PLAN.md) · [3D design](docs/stage2/DESIGN_3D.md) · [App API](docs/APP_API.md) · [Roadmap](ROADMAP.md) |
+| Stage 3 — Launch | 🟡 In progress (from 27 Nov 2026) | [Roadmap](ROADMAP.md#stage-3-launch-27-nov--15-dec-) |
 
 ---
 
@@ -184,6 +184,8 @@ lakerover-rdk/
 ├── README.md
 ├── ROADMAP.md
 ├── docs/
+│   ├── APP_API.md       # Tablet app WebSocket API
+│   ├── PROTOCOL.md      # RDK X5 ↔ Pico 2 UART protocol
 │   ├── stage1/          # Stage 1 screenshots and logs
 │   └── stage2/          # Proposal, architecture, engineering plan, 3D design and renders
 ├── src/                 # ROS 2 packages (Stage 3)
