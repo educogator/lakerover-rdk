@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+build/
+install/
+log/
+samples.jsonl
+.pytest_cache/
+# never commit credentials, Wi-Fi passwords, tokens, device serials

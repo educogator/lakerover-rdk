@@ -1,0 +1,4 @@
+# Python dependencies (pin to what you actually installed: pip freeze | grep -i -E "pyserial|numpy|pytest")
+pyserial==3.5
+numpy>=1.26,<3
+pytest>=8,<9   # tests only

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>lakerover_bringup</name>
+  <version>0.1.0</version>
+  <description>Launch files and configuration for LakeRover</description>
+  <maintainer email="educogator@example.com">Cikgu Siber</maintainer>
+  <license>MIT</license>
+  <exec_depend>lakerover_bridge</exec_depend>
+  <exec_depend>lakerover_perception</exec_depend>
+  <exec_depend>lakerover_mission</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

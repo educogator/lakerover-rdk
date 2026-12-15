@@ -1,0 +1,29 @@
+# Parameters for all LakeRover nodes. Names under each node must match the node names in the launch file.
+lakerover_bridge:
+  ros__parameters:
+    baud: 115200
+    hb_hz: 5.0
+    cmd_hz: 10.0
+    cmd_timeout_s: 0.5
+
+lakerover_gps:
+  ros__parameters:
+    baud: 9600
+
+lakerover_perception:
+  ros__parameters:
+    # VERIFY with scripts/discover_topics.sh on the board:
+    depth_topic: /StereoNetNode/stereonet_depth
+    det_topic: /hobot_dnn_detection
+    det_width: 640
+    det_height: 352
+    depth_scale: 1.0
+    stop_m: 1.5
+    slow_m: 3.0
+    roi_top: 0.35
+    roi_bottom: 0.85
+
+lakerover_mission:
+  ros__parameters:
+    rate_hz: 5.0
+    samples_file: samples.jsonl
