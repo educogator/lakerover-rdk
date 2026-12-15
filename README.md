@@ -207,3 +207,9 @@ MIT — see `LICENSE`.
 ## Acknowledgements
 
 Built on [D-Robotics RDK X5](https://developer.d-robotics.cc/en/rdkx5), [TogetheROS.Bot](https://developer.d-robotics.cc/tros_doc/en/boxs/detection/yolo), [hobot_stereonet](https://github.com/D-Robotics/hobot_stereonet) and the [RDK Model Zoo](https://github.com/D-Robotics/rdk_model_zoo).
+
+## Stage 3 status (15 Dec 2026)
+- Demo video: https://bit.ly/rdk-lakerover
+- Done: Pico 2 firmware (safety state machine), X5 ROS 2 nodes, protocol, docs, 41 passing unit tests (simulated Pico).
+- Video shows StereoNet (DStereoV2.0) on the RDK X5 BPU with TROS sample images. The stereo camera was not detected at recording time.
+- Not done / not tested on hardware: power system, Pico on the rover, live camera perception, e-stop and mission runs.
