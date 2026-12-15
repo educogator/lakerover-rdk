@@ -208,8 +208,12 @@ MIT — see `LICENSE`.
 
 Built on [D-Robotics RDK X5](https://developer.d-robotics.cc/en/rdkx5), [TogetheROS.Bot](https://developer.d-robotics.cc/tros_doc/en/boxs/detection/yolo), [hobot_stereonet](https://github.com/D-Robotics/hobot_stereonet) and the [RDK Model Zoo](https://github.com/D-Robotics/rdk_model_zoo).
 
-## Stage 3 status (15 Dec 2026)
-- Demo video: https://bit.ly/rdk-lakerover
-- Done: Pico 2 firmware (safety state machine), X5 ROS 2 nodes, protocol, docs, 41 passing unit tests (simulated Pico).
-- Video shows StereoNet (DStereoV2.0) on the RDK X5 BPU with TROS sample images. The stereo camera was not detected at recording time.
-- Not done / not tested on hardware: power system, Pico on the rover, live camera perception, e-stop and mission runs.
+## Stage 3 status (updated 16 Dec 2026)
+
+- Demo video: https://bit.ly/rdk-lakerover (an updated video will replace it)
+- Done: Pico 2 firmware (latched failsafe state machine), X5 ROS 2 packages (bridge, perception, mission, bringup), protocol spec, docs, 41 passing unit tests against a simulated Pico.
+- Verified on real hardware (see [docs/evidence](docs/evidence/README.md)):
+  - Live stereo camera and StereoNet on the RDK X5 BPU, about 10 FPS with BPU 70-74% (overlay readings).
+  - Pico 2 firmware to RDK X5 over UART: 50 consecutive telemetry lines with no loss, and a PING/ACK round trip.
+  - `lakerover_bridge` ROS 2 node publishing the Pico telemetry as `/lakerover/telemetry`, with the X5 heartbeat reaching the Pico.
+- Not done or not tested on hardware: power system and emergency stop wiring, RC and thruster control, mission runs, two concurrent AI workloads, a measured benchmark table.

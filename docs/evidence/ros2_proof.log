@@ -1,0 +1,2 @@
+data: '{"seq": 23994, "state": "FAILSAFE", "auth": "RC", "vbat": null, "ibat": null, "twater": null, "tbat": null, "tbox": null, "thot": null, "rh": null, "ph": null, "flow": 0.0, "tl": "R", "reel": "UP", "estop": 1, "thr_l": 0, "thr_r": 0, "rc_age": -1, "hb_age": 18, "link_age_s": 0.0}'
+---
