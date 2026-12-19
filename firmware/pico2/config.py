@@ -87,8 +87,8 @@ DS18_ROMS = {
 }
 
 # ADC calibration. None = not calibrated -> field stays EMPTY in telemetry (never a fake number).
-VBAT_GAIN = None           # volts per ADC-pin-volt. VERIFY: power module sense scale
-IBAT_OFFSET_V = None       # ADC-pin volts at 0 A
+VBAT_GAIN = 10.86
+IBAT_OFFSET_V = 0.004
 IBAT_A_PER_V = None        # amps per ADC-pin-volt
 PH_V_AT_4 = None           # pin volts in pH 4.00 buffer
 PH_V_AT_7 = None           # pin volts in pH 7.00 buffer
