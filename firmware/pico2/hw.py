@@ -24,6 +24,8 @@ class PulseIn:
         self._rise = 0
         self.width = None
         self._t_ms = None
+        self._buf = [None] * cfg.RC_FILTER_N
+        self._i = 0
         self.pin.irq(trigger=Pin.IRQ_RISING | Pin.IRQ_FALLING, handler=self._irq)
 
     def _irq(self, p):
@@ -34,7 +36,16 @@ class PulseIn:
             w = time.ticks_diff(now, self._rise)
             if 800 <= w <= 2200:
                 self.width = w
+                self._buf[self._i] = w
+                self._i = (self._i + 1) % len(self._buf)
                 self._t_ms = time.ticks_ms()
+
+    def filtered(self):
+        b = [x for x in self._buf if x is not None]
+        if not b:
+            return None
+        b.sort()
+        return b[len(b) // 2]
 
     def age_ms(self):
         if self._t_ms is None:
@@ -42,14 +53,17 @@ class PulseIn:
         return time.ticks_diff(time.ticks_ms(), self._t_ms)
 
 
-def pulse_to_pct(us):
+def pulse_to_pct(us, center=None, deadband=None, span=None, reverse=False):
     """RC pulse width -> -100..100 with deadband."""
     if us is None:
         return 0.0
-    d = us - cfg.RC_CENTER_US
-    if abs(d) <= cfg.RC_DEADBAND_US:
+    d = us - (cfg.RC_CENTER_US if center is None else center)
+    if reverse:
+        d = -d
+    if abs(d) <= (cfg.RC_DEADBAND_US if deadband is None else deadband):
         return 0.0
-    span = (cfg.RC_MAX_US - cfg.RC_MIN_US) / 2.0
+    if span is None:
+        span = (cfg.RC_MAX_US - cfg.RC_MIN_US) / 2.0
     return _clamp(d / span * 100.0, -100.0, 100.0)
 
 

@@ -114,8 +114,8 @@ def main():
         estop_bad = estop_bad + 1 if raw_open else 0
         inp.estop_open = estop_bad >= 3           # ~15 ms debounce; wire break reads as open
         inp.rc_age = rc_thr.age_ms()
-        inp.rc_thr = hw.pulse_to_pct(rc_thr.width)
-        inp.rc_str = hw.pulse_to_pct(rc_str.width)
+        inp.rc_thr = hw.pulse_to_pct(rc_thr.filtered(), cfg.RC_THR_CENTER_US, cfg.RC_THR_DEADBAND_US, None, cfg.RC_THR_REVERSE)
+        inp.rc_str = hw.pulse_to_pct(rc_str.filtered(), cfg.RC_STR_CENTER_US, cfg.RC_STR_DEADBAND_US, cfg.RC_STR_SPAN_US, cfg.RC_STR_REVERSE)
         mode_age = rc_mode.age_ms()
         inp.rc_mode_high = (mode_age is not None and mode_age <= cfg.RC_TIMEOUT_MS
                             and rc_mode.width is not None and rc_mode.width >= cfg.RC_MODE_HIGH_US)

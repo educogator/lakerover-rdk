@@ -59,6 +59,15 @@ RC_MIN_US = 1000
 RC_MAX_US = 2000
 RC_CENTER_US = 1500
 RC_DEADBAND_US = 25
+# Measured on bench 2026-12-20 (RC4GS: TH=NOR, ST=REV; R4FGM receiver)
+RC_THR_CENTER_US = 1525
+RC_THR_DEADBAND_US = 50
+RC_THR_REVERSE = True       # trigger pull gives LOW pulse -> flip so pull = forward
+RC_STR_CENTER_US = 1511
+RC_STR_DEADBAND_US = 15
+RC_STR_SPAN_US = 150        # wheel only reaches about +/-150 us -> full lock = 100 %
+RC_STR_REVERSE = True       # wheel right gives LOW pulse -> flip so right = +
+RC_FILTER_N = 5             # median of last N pulses rejects IRQ-latency glitches
 RC_MODE_HIGH_US = 1700     # RC mode switch above this = AUTO requested
 STEER_MIX_GAIN = 1.0
 

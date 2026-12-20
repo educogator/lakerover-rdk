@@ -77,6 +77,18 @@ def a5_rc(seconds=30):
         time.sleep_ms(300)
 
 
+def a5b_rc_pct(seconds=20):
+    """Calibrated RC as the firmware sees it: thr% (+ = forward), str% (+ = right)."""
+    t = hw.PulseIn(cfg.PIN_RC_THROTTLE)
+    s = hw.PulseIn(cfg.PIN_RC_STEER)
+    t0 = time.ticks_ms()
+    while time.ticks_diff(time.ticks_ms(), t0) < seconds * 1000:
+        thr = hw.pulse_to_pct(t.filtered(), cfg.RC_THR_CENTER_US, cfg.RC_THR_DEADBAND_US, None, cfg.RC_THR_REVERSE)
+        st = hw.pulse_to_pct(s.filtered(), cfg.RC_STR_CENTER_US, cfg.RC_STR_DEADBAND_US, cfg.RC_STR_SPAN_US, cfg.RC_STR_REVERSE)
+        print('thr %4d %%   str %4d %%' % (thr, st))
+        time.sleep_ms(300)
+
+
 def a6_estop(seconds=30):
     """Press / release the e-stop. Expect: closed=0 (normal), open=1 (STOP). Unplug a wire: also 1."""
     p = Pin(cfg.PIN_ESTOP, Pin.IN, Pin.PULL_UP)
