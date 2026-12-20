@@ -138,6 +138,8 @@ def main():
         probes.poll(now)
         lpm = flow.poll(now)
         temps = dict(probes.values)
+        if temps.get('tbox') is None and sht and sht.t is not None:
+            temps['tbox'] = round(sht.t, 1)  # SHT31 stands in for box-air probe
         inp.temps = temps
         inp.rst_request = pending_rst
 

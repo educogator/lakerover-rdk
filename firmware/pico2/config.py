@@ -37,8 +37,8 @@ PIN_ESC_L = 12
 PIN_ESC_R = 13
 PIN_PUMP = 14
 PIN_RC_MODE = 15
-PIN_ONEWIRE = 16
-PIN_FAN = 17
+PIN_ONEWIRE = 17
+PIN_FAN = 16
 PIN_TOWER_RED = 19
 PIN_BTN_RESET = 20         # Robo Pico user button. VERIFY: assumed active-low
 PIN_REEL_LIMIT_UP = 21     # optional hose-up limit switch (None to disable)
@@ -83,6 +83,7 @@ SHT31_ADDR = 0x44
 # Map DS18B20 ROM (hex string, see bench.a2_ds18b20) -> telemetry name.
 # Names: 'twater' (hose head), 'tbat' (battery), 'tbox' (box air), 'thot' (on step-down)
 DS18_ROMS = {
+    '283bd00754250b28': 'twater',   # probe B, hose head (water)
     # '28ff1234567890ab': 'twater',
 }
 
