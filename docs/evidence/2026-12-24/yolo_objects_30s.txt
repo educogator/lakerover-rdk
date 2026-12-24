@@ -1,0 +1,5 @@
+Messages on /hobot_dnn_detection in 30 s: 269
+person: 245 detections, highest confidence 0.92
+tennis racket: 213 detections, highest confidence 0.71
+tv: 24 detections, highest confidence 0.51
+sports ball: 1 detection, highest confidence 0.42

@@ -1,5 +1,7 @@
 # Hardware evidence, 16 Dec 2026
 
+> Update: two concurrent AI workloads and the 60 s benchmark were completed on 24 Dec 2026. See [2026-12-24](2026-12-24/README.md). The page below is the record from 16 Dec.
+
 All items below were captured on the real rover hardware (RDK X5 + Pico 2 W on a Cytron Robo Pico) on the night of 15-16 Dec 2026. Nothing here is simulated. Private network details were cropped out of the screenshots.
 
 ## What was proven

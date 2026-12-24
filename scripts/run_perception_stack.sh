@@ -1,12 +1,10 @@
 #!/bin/bash
 # Starts the TROS stereo camera + StereoNet depth (BPU). Run in its own terminal / tmux pane.
-# Launch file names and arguments are taken from the D-Robotics hobot_stereonet documentation;
-# if your installed version differs, list them with:
-#   ls /opt/tros/humble/share/hobot_stereonet/launch/
-#   ros2 launch hobot_stereonet <file> --show-args
+# Verified on the RDK X5 on 24 Dec 2026.
+# MIPI_LEFT / MIPI_RIGHT depend on which camera ribbon is in which port. If near objects have no clear
+# outline in the depth map, left and right are swapped: run with MIPI_LEFT=2 MIPI_RIGHT=0.
 source /opt/tros/humble/setup.bash
-STEREO_LAUNCH=${STEREO_LAUNCH:-stereonet_model_web_visual.launch.py}
-cd /opt/tros/humble/share/hobot_stereonet/ || exit 1
-exec ros2 launch hobot_stereonet "$STEREO_LAUNCH" \
-  mipi_image_width:=640 mipi_image_height:=352 mipi_image_framerate:=30.0 \
-  need_rectify:=False pc_max_depth:=5.0
+MIPI_LEFT=${MIPI_LEFT:-0}
+MIPI_RIGHT=${MIPI_RIGHT:-2}
+exec ros2 launch hobot_stereonet stereonet_model_web_visual.launch.py \
+  use_mipi_cam:=True mipi_channel:="$MIPI_LEFT" mipi_channel2:="$MIPI_RIGHT" "$@"

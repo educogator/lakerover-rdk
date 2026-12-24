@@ -43,7 +43,7 @@ ros2 topic echo /lakerover/telemetry
 ## 4. Run on the rover
 
 Terminal 1 (camera + depth on the BPU): `bash scripts/run_perception_stack.sh`
-Terminal 2 (YOLO on the BPU): `bash scripts/run_yolo.sh` (see the comment in the script about sharing the camera **VERIFY**)
+Terminal 2 (YOLO on the BPU): `bash scripts/run_yolo.sh` (reads the left image from StereoNet, so start terminal 1 first)
 Terminal 3: `bash scripts/discover_topics.sh` then fix topic names in `src/lakerover_bringup/config/lakerover.yaml` if they differ.
 Terminal 4: `ros2 launch lakerover_bringup lakerover.launch.py use_mission:=true waypoints_file:=$PWD/my_waypoints.json`
 
@@ -61,9 +61,9 @@ Manual drive: RC transmitter ON, mode switch low. Autonomous: mode switch high A
 
 With both AI workloads running (steps 4.1 and 4.2) for at least 60 s:
 ```bash
-ros2 run lakerover_perception bench_node --ros-args -p duration_s:=60 -p out_dir:=docs/benchmarks
+ros2 run lakerover_perception bench_node --ros-args -p duration_s:=60.0 -p out_dir:=docs/benchmarks
 ```
-It writes a Markdown table (FPS, latency, CPU, temperatures) plus the raw `hrut_somstatus` output (BPU evidence) to `docs/benchmarks/`. Commit it. Latency needs camera and algorithm nodes to stamp messages with the system clock **VERIFY**.
+It writes a Markdown table (FPS, latency, CPU, temperatures) plus the raw `hrut_somstatus` output (BPU evidence) to `docs/benchmarks/`. Commit it. Latency shows `n/a` with the MIPI camera, because its timestamps use a different clock. Write `60.0`, not `60`: the parameter is a decimal number.
 
 ## 7. Tests (no hardware needed)
 
