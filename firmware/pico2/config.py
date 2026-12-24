@@ -85,7 +85,7 @@ REEL_COOLDOWN_MS = 500     # pause between direction changes
 PUMP_MAX_S = 60
 
 # ---- Flow sensor ----------------------------------------------------------
-FLOW_PULSES_PER_LITRE = 450.0   # VERIFY with your sensor (e.g. YF-S201 ~450)
+FLOW_PULSES_PER_LITRE = 5880.0   # YF-S401 (F = 98 x Q), VERIFY with 1 L test
 
 # ---- Sensors -------------------------------------------------------------
 SHT31_ADDR = 0x44
